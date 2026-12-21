@@ -10,6 +10,8 @@ import { PATH_TOOLS, denial, newState, relOf, settle } from '../lib/toolcall.ts'
 let startDir = ''
 let root: string | null = null // DOX root: the directory that holds .dox/ROOT.md
 let state: CallState = newState()
+let dataDir: string | null = null // the plugin's data folder; null: keep no state
+let compactSeen = ''
 let isSaving = false
 let isUnsaved = false
 const parsed = new Map<string, { size: number; mtimeMs: number; doc: Doc }>()
@@ -58,11 +60,24 @@ async function refreshIndex($: EngineInterface, dir: string, docs: readonly Doc[
   }
 }
 
-/** The Stop hook (Node) reads this file: one line per changed file. Only this module writes it. */
-async function touchedFile($: EngineInterface): Promise<string> {
-  const env = await $.process.hookEnv()
+/** A state file of the current session (its id changes on /clear), or null without a data folder. */
+async function stateFile($: EngineInterface, suffix: string): Promise<string | null> {
+  return dataDir === null ? null : `${dataDir}/state/${await $.session.id()}.${suffix}`
+}
 
-  return `${env.CLAUDE_PLUGIN_DATA ?? ''}/state/${await $.session.id()}.touched.jsonl`
+/** True once after each compaction. This module cannot hear one: the SessionStart command hook leaves a mark. */
+async function wasCompacted($: EngineInterface): Promise<boolean> {
+  const file = await stateFile($, 'compact')
+  if (file === null || !(await $.fs.exists(file))) {
+    return false
+  }
+  const mark = await $.fs.read(file)
+  if (mark === compactSeen) {
+    return false
+  }
+  compactSeen = mark
+
+  return true
 }
 
 async function saveTouched($: EngineInterface): Promise<void> {
@@ -74,8 +89,12 @@ async function saveTouched($: EngineInterface): Promise<void> {
   try {
     while (isUnsaved) {
       isUnsaved = false
-      const lines = [...state.touched].map(file => `${JSON.stringify({ path: file })}\n`)
-      await $.fs.write(await touchedFile($), lines.join(''))
+      // the Stop hook (Node) reads this file: one line per changed file; only this module writes it
+      const file = await stateFile($, 'touched.jsonl')
+      if (file !== null) {
+        const lines = [...state.touched].map(touched => `${JSON.stringify({ path: touched })}\n`)
+        await $.fs.write(file, lines.join(''))
+      }
     }
   } finally {
     isSaving = false
@@ -86,12 +105,14 @@ async function begin($: EngineInterface, cwd: string): Promise<void> {
   startDir = slashes(cwd)
   state = newState()
   parsed.clear()
+  compactSeen = ''
+  dataDir = (await $.process.hookEnv()).CLAUDE_PLUGIN_DATA || null
   root = await findRoot($, startDir)
   if (root === null) {
     return
   }
-  const file = await touchedFile($)
-  if (await $.fs.exists(file)) {
+  const file = await stateFile($, 'touched.jsonl')
+  if (file !== null && (await $.fs.exists(file))) {
     // a resumed session keeps what it changed before
     for (const line of (await $.fs.read(file)).split('\n').filter(l => l !== '')) {
       state.touched.add(String((JSON.parse(line) as { path?: unknown }).path))
@@ -150,6 +171,9 @@ export const register: Register = (on, options) => {
     const docs = call === null ? null : await loadDocs($, `${base}/${DOX}`).catch(() => null)
     if (call === null || docs === null) {
       return next(e)
+    }
+    if (await wasCompacted($).catch(() => false)) {
+      state = { ...newState(), touched: state.touched } // the docs left the context: announce and require them again
     }
     const refusal = options.strict === true ? denial(docs, state, call) : null
     if (refusal !== null) {

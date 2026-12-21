@@ -5,6 +5,12 @@ A self-maintaining docs tree for a repository. Agent-facing docs live in `.dox/`
 - `/dox:init` — set up the tree (proposes it and waits for confirmation).
 - `/dox:check` — check its health and propose fixes.
 
+Install:
+
+```
+/plugin install dox --marketplace Grokon/dox
+```
+
 Needs Node.js 22.18 or newer on `PATH`.
 
 The method, everything the plugin does, what it writes and its limitations: <https://github.com/Grokon/dox>

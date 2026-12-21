@@ -136,6 +136,11 @@ function sessionStart(s: Session, source: string, dataDir: string | undefined): 
     )
   }
   if (source === 'compact') {
+    if (s.file('compact') !== '') {
+      // the hooks module cannot hear a compaction; this mark makes it forget which docs the context has seen
+      fs.mkdirSync(path.dirname(s.file('compact')), { recursive: true })
+      fs.writeFileSync(s.file('compact'), String(Date.now()))
+    }
     const names = new Set(touched(s).flatMap(file => owners(docs, file).map(doc => doc.name)))
     if (names.size > 0) {
       lines.push(

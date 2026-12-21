@@ -4,6 +4,18 @@ DOX is a way to keep the documentation an AI coding agent needs **next to the co
 
 The idea in one paragraph: all agent-facing docs live in one folder, `.dox/`. Each doc says which paths of the repository it **owns**. When the agent opens a file, it is told which docs own that file and reads them before changing it. When it has changed files of an area, it is reminded to update that area's doc if the change altered a contract. The index of all docs is generated, never written by hand.
 
+## Quick start
+
+In Claude Code (2.1.275 or newer; needs Node.js 22.18+ on `PATH`):
+
+```
+/plugin install dox --marketplace Grokon/dox
+```
+
+Then run `/dox:init` in your repository. Details: [Install](#install).
+
+## Contents
+
 - [The method](#the-method) — usable without the plugin
 - [The plugin](#the-plugin) — install, use, what it does and where
 - [Limitations](#limitations)
@@ -103,21 +115,23 @@ What the plugin adds is the part people and agents forget: telling the agent *wh
 
 ### Install
 
-In Claude Code:
+In Claude Code, one step (2.1.275 or newer):
+
+```
+/plugin install dox --marketplace Grokon/dox
+```
+
+On an older version, two steps:
 
 ```
 /plugin marketplace add Grokon/dox
 /plugin install dox@dox
 ```
 
-Or from a terminal, for one project:
+From a terminal, for one project only:
 
 ```bash
-claude plugin marketplace add Grokon/dox
-```
-
-```bash
-claude plugin install dox@dox --scope project
+claude plugin install dox --marketplace Grokon/dox --scope project
 ```
 
 Every collaborator installs the plugin themself. Those who do not still get the docs and the index through the `CLAUDE.md` import.
@@ -134,7 +148,7 @@ Run on a repository that already has a tree, `/dox:init` proposes additions only
 
 | When | What the plugin does |
 |---|---|
-| Claude reads or edits a file | Adds a note to the tool's result: `DOX: src/api/auth/login.ts is owned by .dox/api.md → .dox/api-auth.md. Read them before changing this file.` Each doc is announced once per context; a subagent is told separately |
+| Claude reads or edits a file | Adds a note to the tool's result: `DOX: src/api/auth/login.ts is owned by .dox/api.md → .dox/api-auth.md. Read them before changing this file.` Each doc is announced once per context, and again after a context compaction; a subagent is told separately |
 | Claude edits a doc in `.dox/` | Regenerates `.dox/index.md` at once |
 | Claude finishes a turn in which files of an area changed — through its edit tools, the shell, or a commit | Stops it once with the list of areas and files: update the doc if a contract changed, or say in one line that no update is needed. Each file is reminded once per session; a file whose doc was edited after it is not reminded |
 | A session starts | Regenerates the index if it is out of date (after a merge or a manual edit) and reports, one line each: lint errors, the number of open questions |
@@ -166,12 +180,12 @@ Outside the plugin's own skills Claude Code asks for permission before running `
 
 ### Strict mode
 
-By default the plugin only informs. With the option **Strict mode** switched on (in the plugin's settings), an `Edit` or `Write` is refused until Claude has read the docs that own the file. Reading is never refused.
+By default the plugin only informs. With the option **Strict mode** switched on (in the plugin's settings), an `Edit` or `Write` is refused until Claude has read the docs that own the file — and again after a context compaction, when those docs have left the context. Reading is never refused.
 
 ### What the plugin writes, and where
 
 - `.dox/index.md` in your repository — regenerated when docs change and at session start. It is a tracked file: after a merge that touched docs on both sides, resolve a conflict in it with `dox index --write`.
-- Its own state, outside the repository, in the plugin's data folder (`~/.claude/plugins/data/…/state/`): per session, the list of files Claude changed, the files already reminded about, and a git snapshot taken at each prompt (the `HEAD` commit, and the modification times and sizes of uncommitted files — no file contents). Files older than a week are removed.
+- Its own state, outside the repository, in the plugin's data folder (`~/.claude/plugins/data/…/state/`): per session, the list of files Claude changed, the files already reminded about, a git snapshot taken at each prompt (the `HEAD` commit, and the modification times and sizes of uncommitted files — no file contents), and a mark left at each context compaction. Files older than a week are removed.
 
 It sends nothing anywhere.
 
@@ -181,7 +195,6 @@ It sends nothing anywhere.
 - Changes made through the shell are noticed at the end of the turn, not when they happen, and only in a git repository.
 - That detection is a heuristic: a file you change yourself *while* a turn is running is attributed to that turn. Pulls, branch switches and changes of more than 50 files in one turn are deliberately ignored.
 - A file is reminded about once per session, even if it is changed again later in a way that matters.
-- After a context compaction the docs of changed areas are listed again; areas that were only read are not re-announced, and strict mode does not ask for a re-read.
 - Without Node 22.18+ the session-start report and the end-of-turn reminder do not work; the owner notes still do.
 - The hooks module depends on an API of Claude Code that may change between versions, and an organization's policy may restrict such modules. If it does not load, only the end-of-turn reminder (based on git) remains.
 - Started from a subdirectory of the repository, Claude Code treats `@.dox/ROOT.md` as an import from outside the working directory and asks once whether to allow it. The files are the repository's own; allow it, or start Claude from the repository root. In non-interactive mode the import is skipped silently; the plugin then points Claude at the files.
@@ -191,7 +204,7 @@ It sends nothing anywhere.
 
 ## Origin and credit
 
-The protocol — read the docs on the way to the file, update the nearest owning doc after a meaningful change — comes from [agent0ai/dox](https://github.com/agent0ai/dox) by [Agent Zero](https://www.agent-zero.ai/), a single `AGENTS.md` that makes an agent build and walk a hierarchy of `AGENTS.md` files. It works with any agent and needs no installation; if that is what you want, use it.
+The protocol — read the docs on the way to the file, update the nearest owning doc after a meaningful change — comes from [agent0ai/dox](https://github.com/agent0ai/dox), a single `AGENTS.md` that makes an agent build and walk a hierarchy of `AGENTS.md` files. It works with any agent and needs no installation; if that is what you want, use it.
 
 This project keeps that protocol and changes the mechanics:
 

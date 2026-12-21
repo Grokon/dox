@@ -156,7 +156,10 @@ test('SessionStart: lint errors, open questions, subdirectory pointer', () => {
 test('SessionStart compact: re-lists the docs of touched areas', () => {
   const s = session()
   s.fire('SessionStart', { source: 'startup' })
+  assert.equal(fs.existsSync(path.join(s.data, 'state', 's-1.compact')), false)
   assert.equal(s.fire('SessionStart', { source: 'compact' }), null) // nothing touched yet
+  // the mark that makes the hooks module forget which docs the context has seen
+  assert.match(fs.readFileSync(path.join(s.data, 'state', 's-1.compact'), 'utf8'), /^\d+$/)
   s.touch('src/api/a.py', 'web/x.css')
   assert.match(s.context(s.fire('SessionStart', { source: 'compact' })), /changed earlier in this session: \.dox\/api\.md — re-read/)
 })
