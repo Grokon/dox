@@ -138,7 +138,9 @@ Every collaborator installs the plugin themself. Those who do not still get the 
 
 ### Start
 
-Run `/dox:init` in the repository. Claude surveys the code and the existing documentation, proposes a tree — a Root, a handful of Areas, Topics where the material exists — and **waits for your confirmation** before writing anything. Then it writes `.dox/`, adds the `@.dox/ROOT.md` line to `CLAUDE.md` (creating the file if needed, never removing what is there) and checks the result.
+Run `/dox:init` in the repository. Claude surveys the code and the existing documentation, proposes a tree — a Root, a handful of Areas, Topics where the material exists — and **waits for your confirmation** before writing anything. Then it writes `.dox/`, adds the `@.dox/ROOT.md` line to `CLAUDE.md` (creating the file if needed) and checks the result.
+
+If `CLAUDE.md` already describes the repository — architecture, commands, conventions — `/dox:init` also offers to **move** that description into the tree, so that it is not kept in two places: what applies everywhere goes to `ROOT.md`, the rest to the areas and topics it belongs to. Sections that are not about the repository, such as personal preferences, stay. This is a separate question and the default is to leave the file untouched. When `AGENTS.md` is a symlink to the same file, think twice: other agents do not follow the import.
 
 The root doc and the index load from the **next** session on. Review what was written and commit it.
 
@@ -198,6 +200,7 @@ It sends nothing anywhere.
 - Without Node 22.18+ the session-start report and the end-of-turn reminder do not work; the owner notes still do.
 - The hooks module depends on an API of Claude Code that may change between versions, and an organization's policy may restrict such modules. If it does not load, only the end-of-turn reminder (based on git) remains.
 - Started from a subdirectory of the repository, Claude Code treats `@.dox/ROOT.md` as an import from outside the working directory and asks once whether to allow it. The files are the repository's own; allow it, or start Claude from the repository root. In non-interactive mode the import is skipped silently; the plugin then points Claude at the files.
+- The `@.dox/ROOT.md` import is a Claude Code feature. Other agents that read the same instruction file (for example through an `AGENTS.md` symlink) see only that line and do not follow it — keep what they need in the file itself.
 - One docs tree per checkout; nested `.dox/` folders are not merged.
 - The whole index is always in context: about one line per doc.
 - Windows without WSL has not been tested.

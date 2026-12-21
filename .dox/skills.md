@@ -12,7 +12,7 @@ x-dox-paths: ["plugin/skills/**"]
 
 - Skills name only CLI commands and flags that exist in [the CLI](engine-cli.md).
 - `format.md` must match the code's glob and YAML handling; the `ROOT.md` template keeps the `# DOX Protocol` section and the final bare `@index.md` line.
-- `init` never overwrites an existing doc and adds one import line to `CLAUDE.md`.
+- `init` never overwrites an existing doc and adds one import line to `CLAUDE.md`. It removes content from `CLAUDE.md` only when the user explicitly chose to move it into the tree, only on a new tree, and only after the docs are written and lint has no errors.
 
 # Work Guidance
 
@@ -21,4 +21,4 @@ x-dox-paths: ["plugin/skills/**"]
 
 # Open Questions
 
-- `/dox:check` and interactive runs of `init` have not been exercised.
+- `/dox:check` has not been exercised.

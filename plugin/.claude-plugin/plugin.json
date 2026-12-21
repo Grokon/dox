@@ -1,6 +1,6 @@
 {
   "name": "dox",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "A self-maintaining docs tree for a repository: docs in .dox/ declare the paths they own, Claude is told which doc owns a file it reads or edits and is reminded to update it.",
   "author": {
     "name": "Grokon"

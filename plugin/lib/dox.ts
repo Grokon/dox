@@ -225,10 +225,14 @@ export function lint(root: string, docs: readonly Doc[], isFast = false): Proble
         add('warning', d.name, `broken link: ${target}`)
       }
     }
-    // heuristic: a backticked token shaped like a repo path that is not there; false positives expected
+    // heuristic: a backticked token shaped like a repo path that is not there; false positives expected.
+    // A path may be written relative to its area (`tasks/main.yml` of a role), so any whole-segment
+    // part of an existing file's path counts as there.
     const tokens = [...text.matchAll(/`([\p{L}\p{N}_.@-]+(?:\/[\p{L}\p{N}_.@-]+)+\/?)`/gu)].map(m => m[1] ?? '')
     for (const token of [...new Set(tokens)].sort()) {
-      if (!fs.existsSync(path.join(root, token))) {
+      const part = `/${token.replace(/\/$/, '')}/`
+      const isPackageName = token.startsWith('@') // an npm scope: `@scope/name`
+      if (!isPackageName && !fs.existsSync(path.join(root, token)) && !files.some(f => `/${f}/`.includes(part))) {
         add('warning', d.name, `mentions \`${token}\`, which does not exist`)
       }
     }

@@ -325,19 +325,21 @@ test('lint: warnings do not fail and are skipped in fast mode', () => {
     '.dox/w.md',
     `${area('W', ['nothing/here/**'])}[ok](api.md) [web](https://example.invalid/x) [anchor](#purpose) [bad](missing.md)\n\n` +
       'See `src/api/login.py`, `src/api/gone.py`, `docs/` and `src/api/**`.\n\n' +
+      // relative to an area: a whole-segment part of an existing path is fine, a partial segment is not
+      'Also `api/login.py`, `src/api/`, `@scope/pkg` and `pi/login.py`.\n\n' +
       '```\n`fenced/path.py` [x](also-missing.md)\n```\n',
   )
   writeIndex(r.root, r.docs())
-  assert.equal(r.messages('warning').length, 3, r.messages('warning').join('\n'))
-  for (const needle of ["'nothing/here/**' matches no files", 'broken link: missing.md', '`src/api/gone.py`']) {
+  assert.equal(r.messages('warning').length, 4, r.messages('warning').join('\n'))
+  for (const needle of ["'nothing/here/**' matches no files", 'broken link: missing.md', '`src/api/gone.py`', '`pi/login.py`']) {
     r.has('warning', needle)
   }
   assert.deepEqual(r.messages('error'), [])
   assert.deepEqual(lint(r.root, r.docs(), true), [])
   const { code, out } = r.cli('lint')
   assert.equal(code, 0)
-  assert.match(out, /0 error\(s\), 3 warning\(s\)/)
-  assert.equal(JSON.parse(r.cli('lint', '--json').out).length, 3)
+  assert.match(out, /0 error\(s\), 4 warning\(s\)/)
+  assert.equal(JSON.parse(r.cli('lint', '--json').out).length, 4)
 })
 
 // ------------------------------------------------------------------------ cli
