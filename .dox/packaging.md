@@ -16,7 +16,8 @@ Distribution of the plugin from this GitHub repo: `.claude-plugin/marketplace.js
 
 # Work Guidance
 
-- Bump the version in `plugin.json` when shipped behaviour changes.
+- Every change under `plugin/` that users should receive needs a new `version` in `plugin/.claude-plugin/plugin.json`, in the same commit. Claude Code detects an update only by that field: commits pushed without changing it never reach installed copies. Changes outside `plugin/` need no bump.
+- GitHub Releases and tags are not used by Claude Code; they are optional.
 - The README credits agent0ai/dox as the origin of the protocol.
 
 # Verification

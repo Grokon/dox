@@ -226,6 +226,8 @@ runs the test suite (`node:test`, no dependencies).
 
 To try a working copy: `claude --plugin-dir ./plugin`.
 
+To release a change of the plugin, raise `version` in `plugin/.claude-plugin/plugin.json` in the same commit. Claude Code detects an update only by that field; users then get it with `/plugin marketplace update dox`.
+
 The repository documents itself with its own method: see [`.dox/`](.dox/ROOT.md).
 
 ## Planned improvements
