@@ -1,0 +1,25 @@
+{
+  "name": "dox",
+  "version": "0.1.0",
+  "description": "A self-maintaining docs tree for a repository: docs in .dox/ declare the paths they own, Claude is told which doc owns a file it reads or edits and is reminded to update it.",
+  "author": {
+    "name": "Grokon"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/Grokon/dox",
+  "repository": "https://github.com/Grokon/dox",
+  "keywords": [
+    "docs",
+    "documentation",
+    "agents",
+    "okf"
+  ],
+  "userConfig": {
+    "strict": {
+      "type": "boolean",
+      "title": "Strict mode",
+      "description": "Refuse Edit and Write on a file until its owning DOX docs have been read in the current context. Off by default: the plugin then only notes the owning docs.",
+      "default": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "dox",
+  "owner": { "name": "Grokon" },
+  "metadata": { "description": "DOX: a self-maintaining docs tree for a repository." },
+  "plugins": [
+    {
+      "name": "dox",
+      "source": "./plugin",
+      "description": "A self-maintaining docs tree: docs in .dox/ declare the paths they own; Claude is told which doc owns a file it reads or edits and is reminded to update it."
+    }
+  ]
+}
